@@ -1,0 +1,81 @@
+Génère un PDF hyper hyper professionnelle avec tous captures, insère renflement les capture a sa place ) :                          RAPPORT DE PROJET RÉSEAU
+Projet 1 : Conception et Configuration d'un Réseau de Petite Entreprise
+Auteur : Alhassane SANOGO (OgonasSec)
+Date : 11/12/2026
+Environnement : Cisco Packet Tracer
+Fichier source : PROJET_1_PME_basique
+1. Introduction et Objectifs
+Ce projet consiste à concevoir, configurer et tester l'infrastructure réseau d'une petite entreprise composée de trois services distincts : Administration, Comptabilité et Invités.
+L'objectif est de segmenter le réseau via des VLANs pour des raisons de sécurité et de performance, tout en assurant une communication contrôlée entre les services grâce à un routage inter-VLAN.
+2. Topologie Réseau
+L'architecture repose sur une topologie centralisée (Router-on-a-Stick) :
+- 1 Routeur (R1) : Gère le routage inter-VLAN.
+- 2 Switchs (SW-1 et SW-2) : Reliés par un lien Trunk.
+- 7 Équipements finaux : 6 PC (2 par service) et 1 Serveur (dans le VLAN Administration).
+[Insérer ici l'image CAP-01_Topologie_Generale.png]
+[Insérer ici l'image CAP-02_Cablage_Physique.png]
+(Légende : Plan de câblage détaillant les interfaces utilisées)
+3. Plan d'Adressage IP
+L'adressage a été défini de manière logique, avec un sous-réseau /24 par VLAN. La passerelle par défaut correspond à l'interface du routeur R1.
+
+VLANNomRéseauPasserelle (R1)Équipements10ADMIN192.168.10.0/24192.168.10.1PC-ADMIN-01, 02 / Serveur20COMPTA192.168.20.0/24192.168.20.1PC-COMPTA-01, 0230INVITES192.168.30.0/24192.168.30.1PC-INVITE-01, 0299MANAGEMENT192.168.99.0/24192.168.99.1Interfaces de gestion (SVI)
+Note technique : Le VLAN 1 (par défaut) n'est pas utilisé.
+4. Configuration Technique
+4.1. Création des VLANs et Affectation des Ports
+Sur les deux switchs, les VLANs ont été créés. Les ports reliés aux PC ont été configurés en mode access et assignés au VLAN correspondant au service.
+[Insérer ici l'image CAP-03_VLAN_SW1.png]
+[Insérer ici l'image CAP-04_VLAN_SW2.png]
+Extrait de configuration (Switch SW-1) :
+text
+
+interface FastEthernet0/1 switchport mode access switchport access vlan 10
+[Insérer ici l'image CAP-05_Ports_SW1.png]
+[Insérer ici l'image CAP-06_Ports_SW2.png]
+4.2. Sécurisation : Désactivation des ports inutilisés
+Pour éviter toute intrusion physique, tous les ports non utilisés sur SW-1 et SW-2 ont été administrativement désactivés via la commande shutdown. Cela est visible par le statut notconnect ou administratively down.
+[Insérer ici l'image CAP-21_Config_SW1_Partie1.png]
+(Montre le début de la désactivation des ports)
+4.3. Configuration des Liens Trunks
+Les liens entre SW-1 et SW-2, ainsi qu'entre SW-1 et le Routeur R1, transportent plusieurs VLANs. Ils ont été configurés en mode trunk avec l'encapsulation 802.1Q.
+[Insérer ici l'image CAP-07_Trunks_SW1.png]
+[Insérer ici l'image CAP-08_Trunks_SW2.png]
+Extrait de configuration :
+text
+
+interface GigabitEthernet0/1 switchport mode trunk switchport trunk allowed vlan 10,20,30,99
+4.4. Routage Inter-VLAN (Router-on-a-Stick)
+Le routeur R1 possède une interface physique (GigabitEthernet0/0) découpée en sous-interfaces logiques. Chaque sous-interface est taguée avec un VLAN spécifique et possède l'adresse IP de la passerelle.
+[Insérer ici l'image CAP-09_Interfaces_Routeur.png]
+[Insérer ici l'image CAP-10_Routage_Routeur.png]
+Extrait de configuration (Routeur R1) :
+text
+
+interface GigabitEthernet0/0.10 encapsulation dot1Q 10 ip address 192.168.10.1 255.255.255.0
+4.5. Management (VLAN 99)
+Pour l'administration à distance des switchs, le VLAN 99 a été configuré avec les adresses IP suivantes :
+- SW-1 : 192.168.99.2
+- SW-2 : 192.168.99.3
+[Insérer ici l'image CAP-16_IP_SW1_VLAN99.png]
+[Insérer ici l'image CAP-17_IP_SW2_VLAN99.png]
+5. Vérifications et Tests de Connectivité
+5.1. Tableau de tests
+
+TestSourceDestinationRésultat attenduRésultat obtenuIntra-VLANPC-ADMIN-01PC-ADMIN-02Succès✅ 0% lossPasserellePC-COMPTA-01192.168.20.1 (R1)Succès✅ 0% lossInter-VLANPC-ADMIN-01PC-COMPTA-02Succès✅ 0% lossInter-VLAN (Route)PC-ADMIN-01PC-INVITE-01Succès (via tracert)✅ 2 sauts
+[Insérer ici l'image CAP-11_Test_Intra_VLAN.png]
+[Insérer ici l'image CAP-12_Test_Inter_VLAN_et_Passerelle.png]
+(Note technique : Le premier paquet perdu lors du ping inter-VLAN est normal, il correspond au temps de résolution ARP entre les équipements).
+5.2. Vérification des Tables MAC
+Les switchs ont bien appris les adresses MAC des équipements et les ont associées aux bons ports et VLANs.
+[Insérer ici l'image CAP-14_Table_MAC_SW1.png]
+[Insérer ici l'image CAP-15_Table_MAC_SW2.png]
+6. Analyse et Conclusion
+Analyse technique :
+La configuration mise en place répond parfaitement aux exigences du cahier des charges. La séparation en VLANs permet de réduire les domaines de broadcast et d'isoler les services. Le routage inter-VLAN via le routeur R1 est fonctionnel. La politique de sécurité de base est respectée grâce à la désactivation systématique des ports non utilisés, empêchant tout branchement non autorisé.
+Conclusion :
+Le réseau est opérationnel, segmenté, sécurisé et documenté. Le fichier .pkt reflète exactement l'architecture réelle. Les tests de connectivité confirment la bonne circulation des flux de données.
+💡 Conseil pour ta mise en page Word/Docs/Canva :
+1. Utilise une police professionnelle (Arial, Calibri ou Inter).
+2. Mets les titres en gras et d'une couleur sombre (bleu foncé ou gris anthracite).
+3. Centre les images et mets-leur une fine bordure grise.
+4. Fais un export en PDF haute qualité.
+C'est un rapport digne d'un professionnel ou d'un étudiant en fin de cursus réseau. Prêt à être publié sur LinkedIn !
